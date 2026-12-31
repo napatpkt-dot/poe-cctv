@@ -3,35 +3,81 @@
 <title>PoE Check • CCTV</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0a1521;color:#edf6ff;font:16px/1.6 system-ui}main{max-width:540px;margin:auto;padding:28px 18px}header{letter-spacing:3px;color:#61eac1;font-weight:bold}h1{font-size:26px}section{background:#173043;border-radius:20px;padding:20px;margin-bottom:22px}strong{font-size:36px;display:block}progress{width:100%;accent-color:#61eac1}form{display:grid;grid-template-columns:1fr 1fr;gap:16px}input,button{font:inherit;border-radius:10px;padding:10px;width:100%;margin-top:6px}input{background:#102232;color:white;border:1px solid #456076}button{background:#61eac1;border:none;font-weight:bold;align-self:end}small{display:block;color:#abc2d5;margin-top:20px}
+
+#meter{display:flex;height:24px;border-radius:7px;overflow:hidden;background:#304658;margin:12px 0}
+#meter i{flex:none}#meter i:first-child{background:#59afff}#meter i:nth-child(2){background:#ffc35d}#meter i:last-child{background:#54ebaf}
+#detail{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:14px;font-size:14px}
+#detail b{display:block;font-size:17px}#detail span:first-child{color:#73bcff}#detail span:nth-child(2){color:#ffc35d}#detail span:last-child,a{color:#54ebaf}
+#meter.over{outline:2px solid #ff786f}section{padding:16px;margin-bottom:14px}form{gap:10px}label{min-width:0}button{cursor:pointer;color:#092634}
+.lookup{margin-bottom:14px}.lookup button{font-size:14px;background:#23445e;color:white;text-align:left;padding:8px}.lookup button:hover{background:#326080}
+.lookup div{font-size:14px;color:#b2cbe0}a{font-size:14px;display:inline-block;margin-top:6px}strong{line-height:1.2}h1{margin:10px 0}main{padding-top:16px}
 </style>
 <main><header>◈ CCTV / FIELD TOOLS</header>
 <h1>เช็กกำลังไฟสวิตช์ PoE</h1>
-<section aria-live="polite"><div>กำลังไฟรวมเผื่อสำรอง</div><strong id="total"></strong><progress max="1" value="0"></progress><div id="detail"></div><b id="status"></b></section>
+<section aria-live="polite"><div>กำลังไฟรวมเผื่อสำรอง</div><strong id="total"></strong><div id="meter" aria-hidden="true"><i></i><i></i><i></i></div><div id="detail"></div><b id="status"></b></section>
+
+<div class="lookup"><label>สวิตช์ · พิมพ์รุ่นหรือเลือกจากรายการ<input type="search" placeholder="เช่น USW-24-POE"></label><div></div><a target="_blank" rel="noopener noreferrer">ค้นหาสเปกสวิตช์ออนไลน์ ↗</a></div>
+<div class="lookup"><label>อุปกรณ์ · กล้อง / AP / อื่น ๆ<input type="search" placeholder="เช่น Hikvision, Dahua, U6+"></label><div></div><a target="_blank" rel="noopener noreferrer">ค้นหากำลังไฟอุปกรณ์ออนไลน์ ↗</a></div>
 <form>
-<label>จำนวนกล้อง<input value="16" inputmode="numeric"></label>
+<label>จำนวนอุปกรณ์<input value="16" inputmode="numeric"></label>
 <label>วัตต์สูงสุดต่อตัว<input value="8" inputmode="decimal"></label>
 <label>พอร์ต PoE<input value="16" inputmode="numeric"></label>
 <label>PoE Budget (W)<input value="180" inputmode="decimal"></label>
 <label>เผื่อเพิ่ม (%)<input value="20" inputmode="decimal"></label>
 <button type="reset">คืนค่าตัวอย่าง</button></form>
-<small>ใช้ค่ากำลังไฟสูงสุดขณะเปิด IR หรือใช้งาน PTZ และงบจ่ายไฟ PoE รวมจากสเปกสวิตช์ ตรวจมาตรฐานและกำลังจ่ายต่อพอร์ตแยกต่างหาก ตัวอย่างนี้เผื่อเพิ่มจากโหลดรวม 20%</small></main>
+<small>คำนวณครั้งละหนึ่งรุ่น ตัวเลขเป็นค่าประมาณ ไม่ใช่ค่าที่วัดจากสวิตช์ หากค้นผ่าน Google ให้ตรวจรุ่นย่อยและกรอกค่าจากผู้ผลิตเอง ใช้ค่ากำลังไฟสูงสุดขณะเปิด IR หรือใช้งาน PTZ และงบจ่ายไฟ PoE รวมจากสเปกสวิตช์ ตรวจมาตรฐานและกำลังจ่ายต่อพอร์ตแยกต่างหาก ตัวอย่างนี้เผื่อเพิ่มจากโหลดรวม 20%</small></main>
 <script>
-const form=document.querySelector('form'), bar=document.querySelector('progress')
+const form=document.querySelector('form'), bar=document.querySelector('#meter')
 const show=(id,value)=>document.getElementById(id).textContent=value
 const fmt=x=>Number(x.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4})
 function update(){
  const inputs=[...form.querySelectorAll('input')]
  const [n,w,p,b,r]=inputs.map(i=>Number(i.value))
  if(inputs.some(i=>!/^\d{1,6}(\.\d{1,2})?$/.test(i.value))||!Number.isInteger(n)||!Number.isInteger(p)||Math.min(n,w,p,b)<=0){
- bar.value=0;show('total','—');show('detail','');show('status','กรอกตัวเลขให้ครบ กล้องและพอร์ตต้องเป็นจำนวนเต็มบวก');return
+ bar.classList.remove('over');for(const i of bar.children)i.style.width='0%';show('total','—');show('detail','');show('status','กรอกตัวเลขให้ครบ อุปกรณ์และพอร์ตต้องเป็นจำนวนเต็มบวก');return
  }
  const load=n*w, need=Number((load*(1+r/100)).toFixed(6))
- bar.value=Math.min(1,need/b)
+ const cap=Math.max(b,need), parts=[load,need-load,Math.max(0,b-need)]
+ bar.classList.toggle('over',need>b)
+ parts.forEach((v,i)=>bar.children[i].style.width=100*v/cap+'%')
  show('total',fmt(need)+' W')
- show('detail','โหลด '+fmt(load)+' W · งบ '+fmt(b)+' W')
+ document.querySelector('#detail').innerHTML=parts.map((v,i)=>'<span>'+['ใช้ตามสเปก','สำรอง','เหลือ'][i]+'<b>'+fmt(v)+' W</b></span>').join('')
  const ok=need<=b&&n<=p
  document.getElementById('status').style.color=ok?'#61eac1':'#ffbb80'
- show('status',(ok?'ผ่าน · ':'')+(need>b?'ขาดไฟ ':'เหลือไฟ ')+fmt(Math.abs(b-need))+' W · '+(n>p?'ขาด ':'เหลือ ')+Math.abs(p-n)+' พอร์ต')
+ show('status','งบ '+fmt(b)+' W · '+(ok?'ผ่าน · ':'')+(need>b?'ขาดไฟ ':'เหลือไฟ ')+fmt(Math.abs(b-need))+' W · '+(n>p?'ขาด ':'เหลือ ')+Math.abs(p-n)+' พอร์ต')
 }
-form.oninput=update;form.onreset=()=>setTimeout(update);update()
+
+const db=[
+[['UniFi USW-Lite-16-PoE',45,8,'https://techspecs.ui.com/unifi/switching/usw-lite-16-poe'],
+['UniFi USW-24-POE',95,16,'https://techspecs.ui.com/unifi/switching/usw-24-poe']]]
+db.push(['I','IU'].map(x=>['Hikvision DS-2CD2043G2-'+x,7,0,'https://www.hikvision.com/content/dam/hikvision/products/S000000001/S000000002/S000000003/S000000025/OFR000038/M000037850/Data_Sheet/DS-2CD2043G2-IU_Datasheet_V5.5.102_20201210.pdf#page=4']).concat([
+['Dahua DH-IPC-HDW1230T1-S5',4.6,0,'https://material.dahuasecurity.com/uploads/cpq/prm-os-srv-res/smart/datasheetzipfiles/IPC-HDW1230T1-S5_datasheet_20210928.pdf#page=2'],
+['UniFi AP U6+',9,0,'https://techspecs.ui.com/unifi/wifi/u6-plus'],
+['UniFi UVC-G5-Bullet',4,0,'https://techspecs.ui.com/unifi/physical-security/uvc-g5-bullet']]))
+const resets=[]
+document.querySelectorAll('.lookup').forEach((box,k)=>{
+ const q=box.querySelector('input'), list=box.querySelector('div'), web=box.querySelector('a'), watts=form.elements[k?1:3]
+ function draw(){
+ const term=q.value.trim()
+ web.style.display=term?'inline-block':'none'
+ web.href='https://www.google.com/search?q='+encodeURIComponent(term+(k?' max power consumption PoE datasheet':' total PoE budget PoE ports datasheet'))
+ list.replaceChildren()
+ for(const [name,w,p,url] of db[k]){
+ if(!name.toLowerCase().includes(term.toLowerCase()))continue
+ const btn=document.createElement('button')
+ btn.textContent=name+' · '+(p?p+' PoE · ':'')+w+' W'
+ btn.onclick=()=>{
+ q.value=name;watts.value=w;if(p)form.elements[2].value=p
+ const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='ดูสเปกผู้ผลิต ↗'
+ list.replaceChildren('ใช้ค่า '+(p?p+' พอร์ต · ':'')+w+' W · ',a);web.style.display='none';update()
+ }
+ list.append(btn)
+ }
+ if(!list.childElementCount)list.textContent='ยังไม่มีรุ่นนี้ · ค้นออนไลน์แล้วกรอกค่าเอง'
+ }
+ q.oninput=()=>{watts.value='';if(!k)form.elements[2].value='';draw();update()}
+ for(const field of k?[watts]:[watts,form.elements[2]])field.oninput=()=>{if(q.value)list.textContent='ใช้ค่าที่กรอกเอง'}
+ resets.push(()=>{q.value='';draw()});draw()
+})
+form.oninput=update;form.onreset=()=>setTimeout(()=>{resets.forEach(f=>f());update()});update()
 </script></html>
