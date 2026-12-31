@@ -1,0 +1,37 @@
+<!doctype html><html lang="th"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoE Check • CCTV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1521;color:#edf6ff;font:16px/1.6 system-ui}main{max-width:540px;margin:auto;padding:28px 18px}header{letter-spacing:3px;color:#61eac1;font-weight:bold}h1{font-size:26px}section{background:#173043;border-radius:20px;padding:20px;margin-bottom:22px}strong{font-size:36px;display:block}progress{width:100%;accent-color:#61eac1}form{display:grid;grid-template-columns:1fr 1fr;gap:16px}input,button{font:inherit;border-radius:10px;padding:10px;width:100%;margin-top:6px}input{background:#102232;color:white;border:1px solid #456076}button{background:#61eac1;border:none;font-weight:bold;align-self:end}small{display:block;color:#abc2d5;margin-top:20px}
+</style>
+<main><header>◈ CCTV / FIELD TOOLS</header>
+<h1>เช็กกำลังไฟสวิตช์ PoE</h1>
+<section aria-live="polite"><div>กำลังไฟรวมเผื่อสำรอง</div><strong id="total"></strong><progress max="1" value="0"></progress><div id="detail"></div><b id="status"></b></section>
+<form>
+<label>จำนวนกล้อง<input value="16" inputmode="numeric"></label>
+<label>วัตต์สูงสุดต่อตัว<input value="8" inputmode="decimal"></label>
+<label>พอร์ต PoE<input value="16" inputmode="numeric"></label>
+<label>PoE Budget (W)<input value="180" inputmode="decimal"></label>
+<label>เผื่อเพิ่ม (%)<input value="20" inputmode="decimal"></label>
+<button type="reset">คืนค่าตัวอย่าง</button></form>
+<small>ใช้ค่ากำลังไฟสูงสุดขณะเปิด IR หรือใช้งาน PTZ และงบจ่ายไฟ PoE รวมจากสเปกสวิตช์ ตรวจมาตรฐานและกำลังจ่ายต่อพอร์ตแยกต่างหาก ตัวอย่างนี้เผื่อเพิ่มจากโหลดรวม 20%</small></main>
+<script>
+const form=document.querySelector('form'), bar=document.querySelector('progress')
+const show=(id,value)=>document.getElementById(id).textContent=value
+const fmt=x=>Number(x.toFixed(4)).toLocaleString('en-US',{maximumFractionDigits:4})
+function update(){
+ const inputs=[...form.querySelectorAll('input')]
+ const [n,w,p,b,r]=inputs.map(i=>Number(i.value))
+ if(inputs.some(i=>!/^\d{1,6}(\.\d{1,2})?$/.test(i.value))||!Number.isInteger(n)||!Number.isInteger(p)||Math.min(n,w,p,b)<=0){
+ bar.value=0;show('total','—');show('detail','');show('status','กรอกตัวเลขให้ครบ กล้องและพอร์ตต้องเป็นจำนวนเต็มบวก');return
+ }
+ const load=n*w, need=Number((load*(1+r/100)).toFixed(6))
+ bar.value=Math.min(1,need/b)
+ show('total',fmt(need)+' W')
+ show('detail','โหลด '+fmt(load)+' W · งบ '+fmt(b)+' W')
+ const ok=need<=b&&n<=p
+ document.getElementById('status').style.color=ok?'#61eac1':'#ffbb80'
+ show('status',(ok?'ผ่าน · ':'')+(need>b?'ขาดไฟ ':'เหลือไฟ ')+fmt(Math.abs(b-need))+' W · '+(n>p?'ขาด ':'เหลือ ')+Math.abs(p-n)+' พอร์ต')
+}
+form.oninput=update;form.onreset=()=>setTimeout(update);update()
+</script></html>
